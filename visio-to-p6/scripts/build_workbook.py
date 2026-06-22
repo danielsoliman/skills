@@ -55,6 +55,19 @@ def bold_font(size=10):
     return Font(bold=True, size=size)
 
 
+def format_long_date(dt):
+    """
+    Format a date or datetime as 'January 5, 2025'.
+
+    Uses day/month/year fields instead of strftime('%-d'), which is POSIX-only
+    and raises ValueError on Windows.
+
+    Example:
+        format_long_date(date(2025, 1, 5))  # -> 'January 5, 2025'
+    """
+    return f"{dt.strftime('%B')} {dt.day}, {dt.year}"
+
+
 def _section_fill(section_name, section_list):
     """Return hex fill string for a section name."""
     if section_name in SECTION_FILL_DEFAULTS:
@@ -62,6 +75,19 @@ def _section_fill(section_name, section_list):
     # Assign from fallback list based on position in section_list
     idx = section_list.index(section_name) if section_name in section_list else 0
     return FALLBACK_FILLS[idx % len(FALLBACK_FILLS)]
+
+
+def _build_wbs_path(proj_num, section, wbs_map):
+    """
+    Build a WBS path from section name and optional project number.
+
+    When proj_num is set, returns '{proj_num}.{code}'; otherwise just the code.
+
+    Example:
+        _build_wbs_path('PRJ001', 'Site', {'Site': '2.1'})  # -> 'PRJ001.2.1'
+    """
+    code = wbs_map.get(section, section)
+    return f'{proj_num}.{code}' if proj_num else code
 
 
 def _determine_status(a, data_date_str):
@@ -114,11 +140,11 @@ def build_instructions_tab(ws, acts_data, rels_data, source_vsdx):
     if sched_acts:
         sorted_sa = sorted(sched_acts, key=lambda a: a['start_dt'])
         proj_start_dt = date.fromisoformat(sorted_sa[0]['start_dt'])
-        proj_start    = proj_start_dt.strftime('%B %-d, %Y')
+        proj_start    = format_long_date(proj_start_dt)
         first_act     = sorted_sa[0]['text']
     elif acts:
         proj_start_dt = date.fromisoformat(min(acts, key=lambda a: a['start_dt'])['start_dt'])
-        proj_start    = proj_start_dt.strftime('%B %-d, %Y')
+        proj_start    = format_long_date(proj_start_dt)
         first_act     = min(acts, key=lambda a: a['start_dt'])['text']
     else:
         proj_start = 'Unknown'
@@ -167,7 +193,7 @@ def build_instructions_tab(ws, acts_data, rels_data, source_vsdx):
     assumptions = [
         ('Project #:',      proj_num),
         ('Source file:',    source_vsdx),
-        ('Extracted:',      datetime.today().strftime('%B %-d, %Y')),
+        ('Extracted:',      format_long_date(datetime.today())),
         ('Data date:',      f'{data_date}  (confirm with project team before import)'),
         ('Project start:',  f'{proj_start}  (from: {first_act[:60]}{"…" if len(first_act)>60 else ""})'),
         ('Activities:',     str(len(acts))),
@@ -215,8 +241,7 @@ def build_instructions_tab(ws, acts_data, rels_data, source_vsdx):
 
     proj = acts_data.get('project_num', '')
     for sec in sections:
-        short_code = wbs_map.get(sec, sec)
-        full_path  = f'{proj}.{short_code}' if proj else short_code
+        full_path = _build_wbs_path(proj, sec, wbs_map)
         hex_fill   = _section_fill(sec, sections)
         write(row, 1, full_path, fill=make_fill('DDEBF7'), bold=True)
         write(row, 2, sec,       fill=make_fill(hex_fill))
@@ -288,11 +313,11 @@ def fill_activities_sheet(ws, acts_data):
         r = i + 2  # data starts at row 3
 
         section  = a.get('section', '')
-        wbs_path = wbs_map.get(section, section) if not proj_num else f'{proj_num}.{wbs_map.get(section, section)}'
+        wbs_path = _build_wbs_path(proj_num, section, wbs_map)
         status   = _determine_status(a, data_date)
         dur_days = a.get('dur_days', 0)
-        start_dt = datetime.fromisoformat(a['start_dt'])
-        fin_dt   = datetime.fromisoformat(a['finish_dt'])
+        start_dt = date.fromisoformat(a['start_dt'])
+        fin_dt   = date.fromisoformat(a['finish_dt'])
 
         set_col(r, 'ACTIVITY_ID',           a['activity_id'])
         set_col(r, 'ACTIVITY_NAME',         a['text'])

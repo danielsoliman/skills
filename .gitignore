@@ -1,0 +1,38 @@
+# ─── Graphify (generated knowledge graph) ────────────────────────────────────
+graphify-out/
+
+# ─── Python ──────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+.eggs/
+dist/
+build/
+pip-wheel-metadata/
+
+# ─── OS & editor ─────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+
+# ─── Skill workflow outputs (when scripts are run in-repo) ─────────────────────
+**/detection_report.json
+**/activities.json
+**/relationships.json
+*_P6_Import.xlsx
