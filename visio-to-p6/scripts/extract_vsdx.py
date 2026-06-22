@@ -385,9 +385,8 @@ def _infer_proximity_rels(activities, x_tol=0.4, y_tol=0.45, overlap_days=14):
                          'rel_type': rel_type, 'lag_hours': lag_hours, 'source': source})
 
     for rk, acts in rows.items():
-        sorted_acts = sorted(acts, key=lambda x: x['xs'])
-        for i, a in enumerate(sorted_acts):
-            for b in sorted_acts[i + 1:]:
+        for i, a in enumerate(sorted(acts, key=lambda x: x['xs'])):
+            for b in sorted(acts, key=lambda x: x['xs'])[i+1:]:
                 if abs(b['xs'] - a['xe']) <= x_tol:
                     add(a, b, 'Finish_to_Start', 0, 'prox:same-row')
 
