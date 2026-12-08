@@ -198,7 +198,7 @@ def main() -> int:
                     and not args.keep_page_numbers
                 )
                 or (at_edge and any(pattern.search(normalized(line)) for pattern in edge_regexes))
-            )
+            ) and normalized(line) not in keep  # --keep-line always wins, matched on the line itself
             if remove:
                 removed[normalized(line)] += 1
             else:

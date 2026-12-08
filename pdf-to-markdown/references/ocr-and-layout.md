@@ -31,7 +31,7 @@ python3 scripts/ocr_pages.py WORK_DIR/ocr-images/page-*.png \
   --out-dir WORK_DIR/ocr --lang eng --dpi 240
 ```
 
-For each page this writes a `.tsv` with word boxes and confidences, a `.txt` with lines in reading order and a blank line between paragraphs, and `manifest.json` with the tesseract version, settings, image hashes, up to 40 low-confidence words per page, and `likely_noise_lines` (short lines with no confident word: specks, faint stamps, initials). If you change how text is assembled, run `ocr_pages.py --rebuild-text --out-dir WORK_DIR/ocr` to regenerate the `.txt` files from the saved TSVs without re-running OCR.
+For each page this writes a `.tsv` with word boxes and confidences, a `.txt` with lines in reading order and a blank line between paragraphs, and `manifest.json` with each page's tesseract version and settings, image hashes, up to 40 low-confidence words per page, and `likely_noise_lines` (short lines with no confident word: specks, faint stamps, initials). If you change how text is assembled, run `ocr_pages.py --rebuild-text --out-dir WORK_DIR/ocr` to regenerate the `.txt` files from the saved TSVs without re-running OCR.
 
 **Page segmentation.** `--psm 3` (the default) segments the full page and suits most body text. It splits hanging-indent lists, reading the `a)` `b)` `c)` label column as a separate block and stacking the labels above the text. If a page's `.txt` has several labels on lines of their own, re-OCR that page with `--psm 6` (one uniform block), which reads each line straight across. Don't use `--psm 6` for pages with real side-by-side columns or sidebars. Record which pages used which mode in `page-sources.md`.
 

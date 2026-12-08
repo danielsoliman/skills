@@ -149,23 +149,37 @@ def main() -> int:
             }
         )
 
-    manifest = {
-        "settings": {
-            "engine": "tesseract",
-            "version": version[0] if version else "unknown",
-            "language": args.lang,
-            "oem": 1,
-            "psm": args.psm,
-            "dpi": args.dpi,
-            "low_confidence_threshold": args.low_confidence,
-        },
-        "pages": pages,
+    # Merge with earlier runs (batches, or pages redone with another --psm) so the manifest keeps
+    # every page's hash, confidence flags and the settings that produced it.
+    run_settings = {
+        "engine": "tesseract",
+        "version": version[0] if version else "unknown",
+        "language": args.lang,
+        "oem": 1,
+        "psm": args.psm,
+        "dpi": args.dpi,
+        "low_confidence_threshold": args.low_confidence,
     }
-    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    merged: dict[str, dict] = {}
+    manifest_path = out_dir / "manifest.json"
+    if manifest_path.is_file():
+        try:
+            previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            previous = {}
+        legacy = previous.get("settings", {})  # older manifests kept settings only at the top level
+        for entry in previous.get("pages", []):
+            entry.setdefault("settings", legacy)
+            merged[entry["image"]] = entry
+    for page in pages:
+        page["settings"] = run_settings
+        merged[page["image"]] = page
+    manifest = {"pages": [merged[name] for name in sorted(merged)]}
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for page in pages:
         print(f"{page['image']}: {page['words']} words, mean conf {page['mean_confidence']}, "
               f"{page['low_confidence_total']} below {args.low_confidence}")
-    print(f"Manifest: {out_dir / 'manifest.json'}")
+    print(f"Manifest: {manifest_path} ({len(manifest['pages'])} pages)")
     return 0
 
 
