@@ -1,0 +1,8 @@
+# Optional. The skill works without these when Poppler (pdftotext/pdftoppm) is installed;
+# hosted sandboxes such as Claude.ai usually have most of them preinstalled.
+pdfplumber
+pypdfium2
+pypdf
+Pillow
+# Filters real English words out of the misspelling check (check_markdown.py).
+pyspellchecker
